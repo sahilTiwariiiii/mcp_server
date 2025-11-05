@@ -1,91 +1,66 @@
-# LODE ODBus MCP Server
+MCP Server for Statistics Canada LODE Dataset (HTTP/SSE)
 
-Public MCP server (HTTP + Server-Sent Events) exposing tools to explore and query the Statistics Canada Linkable Open Data Environment (LODE) — Open Database of Businesses (ODBus) v1.0.
+Overview
+- Public, no-auth Model Context Protocol (MCP) server over HTTP + SSE.
+- Exposes compact tools to browse schema and query data with safe limits.
+- Tested locally in VS Code MCP chat; deployable to EC2 for public access.
 
-## Live SSE URL
+Links
+- Docker image: https://hub.docker.com/r/samrat156/mcpserver
+- GitHub repo: https://github.com/sahilTiwariiiii/mcp_server
+- Live EC2 (SSE): [http://15.206.164.94:5000/sse]
+- Companion POST: [http://15.206.164.94:5000/sse]
+- Testing media (video/photos): [https://drive.google.com/drive/folders/1zBW7JeyspttDaB0jnbvPWusZDf-xptEo?usp=sharing]
 
-- SSE stream: `https://YOUR_PUBLIC_DOMAIN/sse`
-- Companion POST: `https://YOUR_PUBLIC_DOMAIN/sse/messages`
+Endpoints
+- SSE stream: `GET /sse`
+- Companion POST: `POST /sse/messages` (JSON-RPC)
 
-Use this URL in ChatGPT → Settings → Apps & connectors → Create → Server URL.
+Tools
+- `describe_dataset` – Summarize fields, types, units, and source links.
+- `query_data` – Filter by `province`, `city`, `sector`, `naics`; supports `limit` ≤ 1000.
+- `get_metadata` – Release info, licence, providers sample, official links.
+- `get_download_links` – Official catalogue page and local dataset file paths.
 
-Authentication: None.
+Quick Start (Docker)
+- Pull: `docker pull samrat156/mcpserver:latest`
+- Run: `docker run --name mcpserver -d -p 3100:3100 -e PORT=3100 samrat156/mcpserver:latest`
+- Test SSE: open `http://localhost:3100/sse`
+- Send a request: `POST http://localhost:3100/sse/messages` with JSON-RPC (e.g., `tools/list`).
 
-## Assigned Dataset
+VS Code Integration (MCP)
+- Create `.vscode/mcp.json` entry:
+  {
+    "servers": [{
+      "name": "lode-odbus-mcp",
+      "type": "sse",
+      "url": "http://localhost:3100/sse",
+      "messagesUrl": "http://localhost:3100/sse/messages"
+    }]
+  }
 
-- Name: Open Database of Businesses (ODBus) v1.0
-- Official LODE page: https://www150.statcan.gc.ca/n1/pub/21-26-0003/212600032023001-eng.htm
-- Licence: Open Government Licence – Canada
-- Licence link: https://open.canada.ca/en/open-government-licence-canada
+Challenge Notes (48-Hour: “MCP for a Statistics Canada LODE Dataset”)
+- Transport: HTTP + SSE; anonymous, no auth.
+- Tooling: discover (`describe_dataset`), query (`query_data`), helpers (`get_metadata`, `get_download_links`).
+- Inputs validated; friendly errors for over-broad filters; query limits enforced.
+- Latency: typical returns in ~5–10s; warmed queries faster.
+- Minimal footprint: no tracking, no analytics, local logs only.
 
-The server reads from the `ODBus_v1_data` folder during development. In deployment, configure it to fetch and cache the official CSV/ZIP link (see Architecture).
+Dataset & Licence
+- Uses open data with attribution to the Open Government Licence – Canada.
+- Licence: https://open.canada.ca/en/open-government-licence-canada
+- Metadata and responses include sources and attribution where applicable.
 
-## Dataset Folder
+Architecture (brief)
+- Node/TypeScript server; SSE stream for events + companion POST for JSON-RPC.
+- Local CSVs bundled; loaded at startup; normalized JSON returned.
+- Defensive rate limits and input validation; schema surfaced for tooling.
 
-- `ODBus_v1_data/ODBus_v1.csv` — harmonized microdata (∼450k records)
-- `ODBus_v1_data/ODBus-record-layout.csv` — schema and field descriptions
-- `ODBus_v1_data/ODBus_Sources.csv` — original provider links and licences
+EC2 Deployment (example)
+- Build image or pull: `docker pull samrat156/mcpserver:latest`
+- Run on EC2: `docker run -d -p 3100:3100 -e PORT=3100 samrat156/mcpserver:latest`
+- Provide public SSE URL in clients: `https://<ec2-host-or-ip>:3100/sse`
 
-## Architecture Overview
-
-- Transport: HTTP with Server-Sent Events (SSE), compatible with MCP clients.
-- Server: Node.js + Express + `@modelcontextprotocol/sdk`.
-- Endpoints:
-  - `GET /sse` — opens SSE stream.
-  - `POST /sse/messages` — JSON-RPC channel for client → server messages.
-  - `GET /health` — health check.
-- Tools (discoverable via `list_tools`):
-  - `describe_dataset` — schema, fields, units, official source and licence.
-  - `query_data` — filter by `province`, `city`, `sector`, `naics`, `limit`.
-  - `get_metadata` — release info, licence, and provider catalogue sample.
-  - `get_download_links` — official dataset page and local file paths.
-- Query Flow:
-  1. ChatGPT connects to `/sse` and initializes.
-  2. Client calls `list_tools`; tools are returned.
-  3. Client invokes a tool with validated inputs.
-  4. Server returns compact, normalized JSON within 5–10 seconds.
-
-### Data Access Strategy
-
-- Development: Reads from local CSVs in `ODBus_v1_data` (fast, reliable).
-- Deployment: Configure an environment variable with the official ODBus CSV/ZIP URL to fetch and cache on startup. The cache refreshes periodically to keep latency low.
-
-### Safety Limits and Errors
-
-- Over-broad filters return: “Your filter is too broad; please narrow by province or date.”
-- Invalid inputs return structured validation errors (no HTTP 500).
-- All outputs are compact JSON, include units where applicable.
-
-## Licence Attribution
-
-This server uses data released under the Open Government Licence – Canada.
-
-- Licence: Open Government Licence – Canada
-- Link: https://open.canada.ca/en/open-government-licence-canada
-
-© His Majesty the King in Right of Canada, as represented by the Minister of Industry.
-
-## Local Development
-
-```bash
-npm install
-npm run dev
-# SSE stream: http://localhost:3000/sse
-```
-
-Optionally test with MCP Inspector:
-
-```bash
-npx @modelcontextprotocol/inspector http://localhost:3000/sse
-```
-
-## Public Deployment (HTTPS)
-
-For a quick public URL without authentication, use a tunnel (e.g., Cloudflare Tunnel) pointing to `http://localhost:3000`.
-
-```bash
-cloudflared tunnel --url http://localhost:3000
-# Copy the HTTPS URL and use it for ChatGPT connector.
-```
-
-No tracking, analytics, or PII collection are implemented. Logs are minimal and local only.
+Notes
+- Large files tracked via Git LFS; collaborators should run `git lfs install` once.
+- Replace placeholders above (EC2 host/IP and Google Drive link) with your actual URLs.
