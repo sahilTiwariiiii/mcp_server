@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "lode-odbus-mcp": {
+      "type": "sse",
+      "url": "http://localhost:3100/sse",
+      "messagesUrl": "http://localhost:3100/sse/messages"
+    }
+  },
+  "inputs": []
+}
