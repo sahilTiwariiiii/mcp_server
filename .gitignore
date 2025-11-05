@@ -35,7 +35,7 @@ lib-cov
 coverage/
 .nyc_output/
 
-# Grunt intermediate storage (https://gruntjs.com/creating-plugins)
+# Grunt intermediate storage
 .grunt
   
 # Bower
@@ -44,7 +44,7 @@ bower_components/
 # node-waf configuration
 .lock-wscript
 
-# Compiled binary addons (http://nodejs.org/api/addons.html)
+# Compiled binary addons
 build/Release
 
 # Dependency directories
@@ -84,7 +84,7 @@ build/
 .next/
 .out/
 
-# Static/uploads (if you keep user uploads in repo during dev)
+# Static/uploads
 uploads/
 public/uploads/
 
@@ -112,8 +112,7 @@ sentry-cli-debug.log
 *.sublime-workspace
 *.sublime-project
 
-# If you prefer to commit lockfiles, remove these lines
-# Lock files (uncomment if you want to track lockfiles for deterministic installs)
+# Lock files (uncomment if you want to track lockfiles)
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
