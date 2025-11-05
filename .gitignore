@@ -37,7 +37,7 @@ coverage/
 
 # Grunt intermediate storage (https://gruntjs.com/creating-plugins)
 .grunt
-
+  
 # Bower
 bower_components/
 
